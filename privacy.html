@@ -48,6 +48,7 @@
     <li>引き継ぎの情報：引き継ぎコードと合言葉（そのままの形では保存せず、元に戻せない形に変えて保存します）、引き継いだ記録</li>
     <li>問い合わせの情報：問い合わせの内容、連絡先</li>
     <li>通信の記録：本サービスや委託先のサーバーが自動で記録する IP アドレス、日時、端末・ブラウザの種類など</li>
+    <li>アプリが落ちたときの記録：iPhone・Android のアプリが、画面に出ている途中で終わったとき、次に開いたときに、アプリの版、端末の機種、OS の版、最後に押したボタンと開いていた画面、開いてからの時間、メモリの使用量を送っていただきます（村のデータは含みません）。</li>
   </ol>
 
   <h2>2. 利用目的</h2>
@@ -58,13 +59,14 @@
     <li>不正行為の防止（端末の時計の書きかえ、セーブデータの改ざんなど）、利用規約に違反する行為への対応</li>
     <li>同盟の会話を安全に提供するための自動の処理と見回り（利用規約 第 8 条の 3 に定める範囲）</li>
     <li>問い合わせへの対応、重要なお知らせ</li>
+    <li>アプリが落ちる不具合の調査と修正</li>
   </ol>
 
   <h2>3. 外部の事業者への委託</h2>
   <p>本サービスは、次の事業者に情報の取り扱いを委託しています。外国にある事業者を含みます。</p>
   <table>
     <tr><th>事業者</th><th>目的</th><th>主に扱う情報</th><th>国・地域</th></tr>
-    <tr><td>Supabase, Inc.</td><td>アカウント、データベース、村のデータの預かり、サーバーの処理</td><td>第 1 項のアカウント・ゲーム・購入・生まれた年と月・引き継ぎの情報、通信の記録</td><td>米国の事業者。データは日本（東京）に保存</td></tr>
+    <tr><td>Supabase, Inc.</td><td>アカウント、データベース、村のデータの預かり、サーバーの処理</td><td>第 1 項のアカウント・ゲーム・購入・生まれた年と月・引き継ぎの情報、通信の記録、アプリが落ちたときの記録</td><td>米国の事業者。データは日本（東京）に保存</td></tr>
     <tr><td>Anthropic, PBC</td><td>新聞・村人のセリフ・一代記の文章の作成（Claude）</td><td>村のできごとの記録（村人の名前・できごとなど。ユーザーの名前や連絡先は送りません）</td><td>米国</td></tr>
     <tr><td>Stripe, Inc.（および関連会社）</td><td>Web 版の決済、月額の管理</td><td>購入の情報（カードの情報は Stripe が管理）</td><td>米国ほか</td></tr>
     <tr><td>Apple Inc.</td><td>App Store での配信とアプリ内課金</td><td>購入の情報</td><td>米国</td></tr>
@@ -101,7 +103,7 @@
   <p><strong>外部送信（電気通信事業法 第 27 条の 12）：</strong>本サービスは、ユーザーの端末から、次の送信先に情報を送ります。</p>
   <table>
     <tr><th>送信先</th><th>送る情報</th><th>目的</th></tr>
-    <tr><td>Supabase, Inc.（本サービスのサーバー）</td><td>名前のないアカウントのログインの情報、村のデータ・コインの出入り・ランキングの点・同盟と会話の書きこみなどのゲームの情報、端末とブラウザの種類、IP アドレス</td><td>本サービスの提供（村のデータの保存と復元、コイン、ランキング、同盟と会話、AI の文章の依頼の中継など）</td></tr>
+    <tr><td>Supabase, Inc.（本サービスのサーバー）</td><td>名前のないアカウントのログインの情報、村のデータ・コインの出入り・ランキングの点・同盟と会話の書きこみなどのゲームの情報、端末とブラウザの種類、IP アドレス、アプリが落ちたときの記録（アプリの版・機種・OS の版・最後に押したボタンと画面・メモリ）</td><td>本サービスの提供（村のデータの保存と復元、コイン、ランキング、同盟と会話、AI の文章の依頼の中継など）、アプリが落ちる不具合の調査と修正</td></tr>
     <tr><td>GitHub, Inc.（Web 版のページの配信）</td><td>ブラウザの種類、IP アドレス、読みこむページ</td><td>Web 版のページの表示</td></tr>
     <tr><td>Stripe, Inc.（Web 版の決済画面に移ったとき）</td><td>支払いの画面で入力した情報、ブラウザの種類、IP アドレス、Cookie</td><td>コインと月額の決済</td></tr>
     <tr><td>Apple Inc.（iPhone のアプリで購入するとき）</td><td>購入の情報</td><td>App Store のアプリ内課金</td></tr>
@@ -112,7 +114,7 @@
 
   <h2>11. 問い合わせ先</h2>
   <p><a href="mailto:sashimikurage.support@gmail.com">sashimikurage.support@gmail.com</a> までメールでご連絡ください。運営者の名称・所在地などは「<a href="tokushoho.html">特定商取引法に基づく表記</a>」に記載しています。</p>
-  <p class="sub">制定日：2026 年 11 月 24 日<br>改定日：2026 年 11 月 26 日（同盟の情報と、ランキングに表示する村の名前を加えた）<br>改定日：2026 年 11 月 29 日（同盟の会話・外部送信を加えた）</p>
+  <p class="sub">制定日：2026 年 11 月 24 日<br>改定日：2026 年 11 月 26 日（同盟の情報と、ランキングに表示する村の名前を加えた）<br>改定日：2026 年 11 月 29 日（同盟の会話・外部送信を加えた）<br>改定日：2026 年 12 月 4 日（アプリが落ちたときの記録を加えた）</p>
 
   <h2 class="lang" lang="en">Privacy Policy</h2>
   <div lang="en">
@@ -127,6 +129,7 @@
     <li>Transfer data: transfer codes and passphrases (stored only in a one-way, non-reversible form) and transfer records.</li>
     <li>Inquiries: the content of your inquiry and your contact details.</li>
     <li>Access logs automatically recorded by our and our providers' servers, such as IP address, time, and device/browser type.</li>
+    <li>Crash records: if the iPhone or Android app stops while it is on screen, the next time you open it, the app sends us the app version, device model, OS version, the last button pressed and the screen that was open, the time since the app was opened, and memory usage (no village data).</li>
   </ol>
   <h2>2. How we use it</h2>
   <ol>
@@ -136,6 +139,7 @@
     <li>To prevent cheating (such as changing the device clock or tampering with save data) and handle violations of the Terms of Service.</li>
     <li>Automatic processing and moderation to keep alliance chat safe (as set out in section 8-3 of the Terms of Service).</li>
     <li>To answer inquiries and send important notices.</li>
+    <li>To investigate and fix app crashes.</li>
   </ol>
   <h2>3. Service providers</h2>
   <p>We entrust information to the following providers, including providers outside Japan: Supabase, Inc. (accounts, database and server processing; a US company, with data stored in Tokyo, Japan), Anthropic, PBC (writing newspapers, villager lines and biographies with Claude; we send village records such as villager names and events, never your name or contact details; USA), Stripe, Inc. and affiliates (Web payments and memberships; USA and others), Apple Inc. (App Store distribution and in-app purchases; USA), and GitHub, Inc. (serving the Web pages; USA). Except as required by law, we do not provide personal information to other third parties without your consent. These providers maintain measures equivalent to those required under Japan's Act on the Protection of Personal Information; details are available on request.</p>
@@ -154,12 +158,12 @@
   <p>The Service is for ages 13 and up. Users under 18 must have permission from a parent or guardian to use the Service and make purchases.</p>
   <h2>9. Data stored on your device (cookies etc.) and external transmission</h2>
   <p>The Service stores village data, sign-in state and settings on your device (in the Web version, in browser storage such as IndexedDB). We show no ads and use no advertising or tracking cookies or analytics tools. Stripe may use cookies on its payment page.</p>
-  <p><strong>External transmission (Article 27-12 of the Telecommunications Business Act):</strong> the Service sends information from your device to the following destinations: Supabase, Inc. (our server: anonymous sign-in information, game data such as village data, coin records, ranking points, alliance and chat posts, device and browser type, and IP address; to provide the Service, including saving villages, coins, rankings, alliances and chat, and relaying AI requests); GitHub, Inc. (serving the Web pages: browser type, IP address and the pages loaded; to display the Web version); Stripe, Inc. (when you go to the Web payment page: information you enter there, browser type, IP address and cookies; for coin and membership payments); and Apple Inc. (when you buy in the iPhone app: purchase information; for App Store in-app purchases).</p>
+  <p><strong>External transmission (Article 27-12 of the Telecommunications Business Act):</strong> the Service sends information from your device to the following destinations: Supabase, Inc. (our server: anonymous sign-in information, game data such as village data, coin records, ranking points, alliance and chat posts, device and browser type, IP address, and crash records (app version, device model, OS version, last button and screen, memory usage); to provide the Service, including saving villages, coins, rankings, alliances and chat, and relaying AI requests, and to fix app crashes); GitHub, Inc. (serving the Web pages: browser type, IP address and the pages loaded; to display the Web version); Stripe, Inc. (when you go to the Web payment page: information you enter there, browser type, IP address and cookies; for coin and membership payments); and Apple Inc. (when you buy in the iPhone app: purchase information; for App Store in-app purchases).</p>
   <h2>10. Changes</h2>
   <p>If we change this policy, we will announce the effective date and the changes in the Service or on this page in advance.</p>
   <h2>11. Contact</h2>
   <p>Email <a href="mailto:sashimikurage.support@gmail.com">sashimikurage.support@gmail.com</a>. The Operator's name and address are in the <a href="tokushoho.html">Legal disclosure</a>.</p>
-  <p class="sub">Effective: November 24, 2026<br>Updated: November 26, 2026 (added alliances and village names shown in rankings)<br>Updated: November 29, 2026 (added alliance chat and external transmission)</p>
+  <p class="sub">Effective: November 24, 2026<br>Updated: November 26, 2026 (added alliances and village names shown in rankings)<br>Updated: November 29, 2026 (added alliance chat and external transmission)<br>Updated: December 4, 2026 (added crash records)</p>
   </div>
 
   <p class="back"><a href="terms.html">利用規約 / Terms of Service</a>　<a href="./">ゲームにもどる / Back to the game</a></p>
