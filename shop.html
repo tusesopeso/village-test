@@ -68,6 +68,9 @@
   .good button { margin-top: auto; }
   .tag { position: absolute; top: -8px; right: -6px; background: #d8453c; color: #fff; font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
   .done { text-align: center; }
+  .way::after { content: "…"; display: inline-block; width: 1.2em; text-align: left; animation: way 1.2s steps(1) infinite; }
+  @keyframes way { 0% { content: "."; } 33% { content: ".."; } 66% { content: "..."; } }
+  @media (prefers-reduced-motion: reduce) { .way::after { animation: none; } }
   .done img { width: 160px; height: auto; margin: 4px auto 8px; }
   details { margin-top: 22px; color: var(--sub); font-size: .85rem; }
   details summary { cursor: pointer; color: var(--text); }
@@ -116,8 +119,7 @@ const T = {
     epic: "エピック以上確定券 1 枚", legend: "レジェンダリー確定券 1 枚", house: "レジェンダリーの家の券 1 枚", origin: "珍しい生い立ちの券 1 枚",
     era2: "広場の飾り「星降る泉」", era3: "7 日で子竜がかえる「竜の卵」", kado: "広場の飾り「門松」", lantern: "広場の飾り「旅立ちの大灯籠」", fixed: "中身は決まっています（くじではありません）",
     going: "支払いの画面へ移ります…",
-    d_wait: "お支払いを確かめています…", d_ok: "コインを {n} 枚お届けしました", d_ok2: "ゲームを開きなおすと、コインが出ます。", d_pack: "パックの券と飾りも一緒に届きます。出ないときは、ゲームを完全に閉じてから、もう一度開いてください。",
-    d_late: "お支払いの確かめに時間がかかっています。コンビニ払いなどは、払い終わってから届きます。しばらくしても届かないときは、お問い合わせください。", d_cancel: "お支払いは取りやめました。コインは買われていません。",
+    d_got: "お支払いを受けつけました", d_way: "コインを村に届けています", d_soon: "もう少しで届きます。この画面は閉じても大丈夫です。", d_soon2: "ゲームを開きなおすと、コインが出ます。コンビニ払いなどは、払い終わってから届きます。1 時間たっても出ないときは、お問い合わせください。", d_ok: "コインを {n} 枚お届けしました", d_ok2: "ゲームを開きなおすと、コインが出ます。", d_pack: "パックの券と飾りも一緒に届きます。出ないときは、ゲームを完全に閉じてから、もう一度開いてください。", d_cancel: "お支払いは取りやめました。コインは買われていません。",
     open: "ゲームを開く", again: "つづけて買う",
     e: { bad_code: "番号は 8 字です（数字と a〜f）。もう一度確かめてください。", no_account: "この番号の村が見つかりません。もう一度確かめてください。", moved: "この番号の村は、ほかの端末に引き継がれています。新しい端末のゲームに出ている番号を入れてください。",
       no_village: "この番号には、まだ村がありません。ゲームではじめの家族を迎えて、少し遊んでから、もう一度お試しください。", not_open: "このお店は、1 月 15 日（日本時間）に開きます。", busy: "たくさん試されたので、少し休んでいます。1 時間ほどしてから、もう一度お試しください。",
@@ -145,8 +147,7 @@ const T = {
     epic: "1 Epic+ ticket", legend: "1 Legendary ticket", house: "1 Legendary Family ticket", origin: "1 Rare Heritage ticket",
     era2: "Plaza decoration: Starfall Fountain", era3: "Dragon Egg (hatches in 7 days)", kado: "Plaza decoration: Kadomatsu", lantern: "Plaza decoration: Great Journey Lantern", fixed: "The contents are fixed (no random draw)",
     going: "Taking you to the payment page…",
-    d_wait: "Checking your payment…", d_ok: "{n} coins delivered", d_ok2: "Close and reopen the game to see them.", d_pack: "A pack's tickets and decorations arrive with them. If you don't see them, fully close the game and open it again.",
-    d_late: "Your payment is taking a while to confirm. Some payment methods deliver coins only after you've finished paying. If they still don't arrive, please contact us.", d_cancel: "Payment cancelled. Nothing was purchased.",
+    d_got: "Payment received", d_way: "Sending the coins to your village", d_soon: "They'll be there shortly. You can close this page.", d_soon2: "Close and reopen the game to see your coins. Convenience store and similar payments arrive after you finish paying. If nothing shows up within an hour, please contact us.", d_ok: "{n} coins delivered", d_ok2: "Close and reopen the game to see them.", d_pack: "A pack's tickets and decorations arrive with them. If you don't see them, fully close the game and open it again.", d_cancel: "Payment cancelled. Nothing was purchased.",
     open: "Open the game", again: "Buy more",
     e: { bad_code: "The number has 8 characters (digits and a–f). Please check it again.", no_account: "No village has this number. Please check it again.", moved: "This village was transferred to another device. Enter the number shown in the game on your new device.",
       no_village: "This number doesn't have a village yet. Welcome your first family in the game, play a little, then try again.", not_open: "This shop opens on January 15 (Japan time).", busy: "Too many tries. Please wait about an hour and try again.",
@@ -174,8 +175,7 @@ const T = {
     epic: "에픽 이상 확정권 1장", legend: "레전더리 확정권 1장", house: "레전더리 가문 티켓 1장", origin: "희귀한 혈통 티켓 1장",
     era2: "광장 장식 '별이 쏟아지는 샘'", era3: "7일 뒤 새끼 용이 태어나는 '용의 알'", kado: "광장 장식 '가도마쓰'", lantern: "광장 장식 '여행길의 큰 등롱'", fixed: "내용물은 정해져 있습니다(뽑기가 아닙니다)",
     going: "결제 화면으로 이동합니다…",
-    d_wait: "결제를 확인하는 중…", d_ok: "코인 {n}개를 보냈습니다", d_ok2: "게임을 닫았다가 다시 열면 코인이 보입니다.", d_pack: "팩의 티켓과 장식도 함께 도착합니다. 보이지 않으면 게임을 완전히 종료한 뒤 다시 열어 주세요.",
-    d_late: "결제 확인에 시간이 걸리고 있습니다. 결제 수단에 따라 납부를 마친 뒤에 도착합니다. 시간이 지나도 도착하지 않으면 문의해 주세요.", d_cancel: "결제를 취소했습니다. 구매되지 않았습니다.",
+    d_got: "결제를 접수했습니다", d_way: "코인을 마을로 보내는 중입니다", d_soon: "곧 도착합니다. 이 화면은 닫아도 괜찮습니다.", d_soon2: "게임을 닫았다가 다시 열면 코인이 보입니다. 편의점 결제 등은 결제를 마친 뒤 도착합니다. 1시간이 지나도 보이지 않으면 문의해 주세요.", d_ok: "코인 {n}개를 보냈습니다", d_ok2: "게임을 닫았다가 다시 열면 코인이 보입니다.", d_pack: "팩의 티켓과 장식도 함께 도착합니다. 보이지 않으면 게임을 완전히 종료한 뒤 다시 열어 주세요.", d_cancel: "결제를 취소했습니다. 구매되지 않았습니다.",
     open: "게임 열기", again: "계속 구매하기",
     e: { bad_code: "번호는 8글자입니다(숫자와 a~f). 다시 확인해 주세요.", no_account: "이 번호의 마을을 찾을 수 없습니다. 다시 확인해 주세요.", moved: "이 번호의 마을은 다른 기기로 인계되었습니다. 새 기기의 게임에 표시된 번호를 입력해 주세요.",
       no_village: "이 번호에는 아직 마을이 없습니다. 게임에서 첫 가족을 맞이하고 조금 플레이한 뒤 다시 시도해 주세요.", not_open: "이 상점은 1월 15일(일본 시간)에 엽니다.", busy: "여러 번 시도하여 잠시 쉬고 있습니다. 1시간쯤 뒤에 다시 시도해 주세요.",
@@ -203,8 +203,7 @@ const T = {
     epic: "史詩以上保證券 1 張", legend: "傳說保證券 1 張", house: "傳說之家券 1 張", origin: "稀有出身券 1 張",
     era2: "廣場裝飾「星落之泉」", era3: "7 天後孵出幼龍的「龍蛋」", kado: "廣場裝飾「門松」", lantern: "廣場裝飾「啟程大燈籠」", fixed: "內容固定（不是抽獎）",
     going: "正在前往付款頁面…",
-    d_wait: "正在確認付款…", d_ok: "已送達 {n} 金幣", d_ok2: "關閉遊戲後重新打開，就會看到金幣。", d_pack: "禮包的券與裝飾也會一起送達。若沒有出現，請完全關閉遊戲後再打開。",
-    d_late: "確認付款需要一些時間。部分付款方式會在付清後才送達。若過一陣子仍未收到，請與我們聯絡。", d_cancel: "已取消付款，沒有購買任何商品。",
+    d_got: "已收到您的付款", d_way: "正在把金幣送到村莊", d_soon: "很快就會送達。可以關閉這個畫面。", d_soon2: "關閉遊戲後重新打開，就會看到金幣。超商付款等方式會在付款完成後送達。若超過 1 小時仍未出現，請聯絡我們。", d_ok: "已送達 {n} 金幣", d_ok2: "關閉遊戲後重新打開，就會看到金幣。", d_pack: "禮包的券與裝飾也會一起送達。若沒有出現，請完全關閉遊戲後再打開。", d_cancel: "已取消付款，沒有購買任何商品。",
     open: "打開遊戲", again: "繼續購買",
     e: { bad_code: "編號是 8 個字元（數字與 a～f）。請再確認一次。", no_account: "找不到這個編號的村莊。請再確認一次。", moved: "這個編號的村莊已移轉到其他裝置。請輸入新裝置的遊戲裡顯示的編號。",
       no_village: "這個編號還沒有村莊。請先在遊戲中迎接第一個家庭，玩一會兒後再試一次。", not_open: "本商店將於 1 月 15 日（日本時間）開張。", busy: "嘗試次數過多，請約 1 小時後再試。",
@@ -225,7 +224,7 @@ function detect() {
   return n.startsWith("ja") ? "ja" : n.startsWith("ko") ? "ko" : n.startsWith("zh") ? "zh_TW" : "en";
 }
 let lang = detect(), t = T[lang];
-const S = { step: "code", code: (Q.get("code") || store.get("code") || "").slice(0, 12), err: "", busy: false, found: null, list: null, age: null, paid: Q.get("paid") || "", got: null };
+const S = { step: "code", code: (Q.get("code") || store.get("code") || "").slice(0, 12), err: "", busy: false, found: null, list: null, age: null, paid: Q.get("paid") || "", got: null, slow: false };
 const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? "");
 const num = (n) => Number(n).toLocaleString("en-US");
 function el(tag, props, ...kids) {
@@ -335,20 +334,25 @@ const views = {
   },
   done() {
     if (S.paid === "cancel") return card(el("p", {}, t.d_cancel), el("button", { type: "button", on: { click: restart } }, t.again));
-    if (S.got === null) return card(el("p", {}, t.d_wait));
-    if (S.got === 0) return card(el("p", {}, t.d_late), el("p", {}, el("a", { href: "mailto:" + MAIL, style: "color:#b4a0f0" }, t.contact)));
+    const play = isPhone ? el("button", { type: "button", on: { click: () => { location.href = "pesovillage://shop"; } } }, t.open) : null;
+    // もどってきたら、すぐに「受けつけました」。数秒で届かなければ、待たせずに「閉じても大丈夫」と伝える（確かめは裏でつづける。2026-12-28 トシ「確かめていますが長いと不安」）
+    if (S.got === null && !S.slow) return el("section", { className: "card done" }, px("c1000"), el("div", { className: "village" }, t.d_got), el("p", { className: "way" }, t.d_way));
+    if (S.got === null) return el("section", { className: "card done" }, px("c1000"), el("div", { className: "village" }, t.d_got), el("p", {}, t.d_soon), el("p", { className: "sub" }, t.d_soon2),
+      el("div", { className: "row" }, el("button", { type: "button", className: "plain", on: { click: () => { location.href = "mailto:" + MAIL; } } }, t.contact), play));
     return el("section", { className: "card done" }, px("c1000"), el("div", { className: "village" }, fill(t.d_ok, { n: num(S.got) })), el("p", {}, t.d_ok2), el("p", { className: "sub" }, t.d_pack),
-      el("div", { className: "row" }, el("button", { type: "button", className: "plain", on: { click: restart } }, t.again), isPhone ? el("button", { type: "button", on: { click: () => { location.href = "pesovillage://shop"; } } }, t.open) : null));
+      el("div", { className: "row" }, el("button", { type: "button", className: "plain", on: { click: restart } }, t.again), play));
   },
 };
-function restart() { S.paid = ""; S.got = null; S.step = "code"; S.err = ""; history.replaceState(null, "", location.pathname + "?lang=" + lang + (LOCAL && Q.get("api") ? "&api=" + encodeURIComponent(Q.get("api")) : "")); draw(); if (S.code) find(); }
+function restart() { S.paid = ""; S.got = null; S.slow = false; S.step = "code"; S.err = ""; history.replaceState(null, "", location.pathname + "?lang=" + lang + (LOCAL && Q.get("api") ? "&api=" + encodeURIComponent(Q.get("api")) : "")); draw(); if (S.code) find(); }
 async function waitPaid() {
-  for (let i = 0; i < 30; i++) {
-    const r = await ask({ action: "done", session: S.paid });
+  const sid = S.paid;
+  setTimeout(() => { if (S.paid === sid && S.got === null) { S.slow = true; draw(); } }, 8000);
+  for (let i = 0; i < 40 && S.paid === sid; i++) {
+    const r = await ask({ action: "done", session: sid });
+    if (S.paid !== sid) return;
     if (r.done) { S.got = r.coins; draw(); return; }
-    await new Promise((f) => setTimeout(f, i < 10 ? 1500 : 3000));
+    await new Promise((f) => setTimeout(f, i < 8 ? 1000 : 4000));
   }
-  S.got = 0; draw();
 }
 function draw() {
   t = T[lang];
