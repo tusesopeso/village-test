@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Village Web ショップ</title>
+<meta name="description" content="Village：100年の系譜 のコインを買えるページです。アカウントの番号を入れて買うと、いつもの村に届きます。">
+<link rel="icon" href="shop/icon.png">
+<!--
+  Web のお店（2026-12-28 トシの「作りはじめる」。設計は docs/design/2026-12-28_web_shop_design.md）。
+  iPhone で遊ぶ人が、ここでアカウントの番号（はじめの 8 字）を入れて Stripe で払うと、いつもの村にコインが届く。サーバーの係は Edge Function「shop」。
+  - Web 版を上げるときに、ほかのページと一緒に build/pages へ写す（web_pages/shop/ の絵も）。1/15 0 時（日本時間）まではテスターだけが使える（サーバーが決める）
+  - ★ アプリの中と、アプリの中から開くページ（tokushoho.html・terms.html・privacy.html）から、このページへつながない。アプリの中から案内すると、
+    Apple の手数料と審査の対象になるため。知らせるのは X・Discord・ホームページだけ
+  - 品物の絵は tools/web_shop_art.gd が、ゲームのドット絵から写す。名字の訳（SUR）は scripts/families.gd の SURNAMES と locale/ から（自動テストでそろっているか確かめる）
+-->
+<style>
+  :root { --night: #12102c; --panel: #1e1a44; --panel2: #2a2558; --line: #433c80; --text: #f3f0ff; --sub: #b9b2e0; --gold: #f0c040; --goldL: #fff2a8; --green: #3aa860; --greenD: #22713d; --red: #ff8f86; }
+  * { box-sizing: border-box; }
+  html { background: var(--night); }
+  body { margin: 0; color: var(--text); background: radial-gradient(120% 480px at 50% -80px, #3b2f86 0%, #1d1848 46%, var(--night) 100%) no-repeat, var(--night);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Apple SD Gothic Neo", "PingFang TC", "Segoe UI", sans-serif; line-height: 1.65; min-height: 100vh; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 56px; }
+  img.px { image-rendering: pixelated; display: block; }
+  header { display: flex; align-items: center; gap: 12px; }
+  header img { width: 52px; height: 52px; border-radius: 12px; }
+  header h1 { font-size: 1.2rem; margin: 0; line-height: 1.3; }
+  header p { margin: 0; color: var(--sub); font-size: .8rem; }
+  header select { margin-left: auto; width: auto; font-size: .85rem; padding: 6px 8px; }
+  .ribbon { margin: 18px 0 14px; background: linear-gradient(#f7d468, #dfa528); color: #3a2400; font-weight: 700; text-align: center; border-radius: 10px; padding: 10px 12px; box-shadow: 0 3px 0 #8a6010; }
+  .ribbon small { display: block; font-weight: 500; font-size: .78rem; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 14px 0; }
+  .card h2 { font-size: 1.02rem; margin: 0 0 8px; }
+  .sub { color: var(--sub); font-size: .85rem; margin: 6px 0; }
+  .warn { color: var(--goldL); font-size: .85rem; margin: 8px 0 0; }
+  .err { color: var(--red); font-size: .9rem; margin: 10px 0 0; }
+  input, select { font: inherit; color: var(--text); background: #0d0b22; border: 1px solid #5a52a0; border-radius: 10px; padding: 12px; width: 100%; }
+  input.code { font-size: 1.35rem; letter-spacing: .16em; text-align: center; font-family: ui-monospace, Menlo, monospace; }
+  input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  button { font: inherit; font-weight: 700; color: #fff; border: 0; border-radius: 10px; padding: 12px 16px; width: 100%; cursor: pointer; background: var(--green); box-shadow: 0 3px 0 var(--greenD); }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--greenD); }
+  button:disabled { opacity: .55; cursor: default; }
+  button.plain { background: var(--panel2); box-shadow: 0 3px 0 #15122f; font-weight: 500; }
+  button.link { background: none; box-shadow: none; color: var(--sub); text-decoration: underline; width: auto; padding: 6px; font-weight: 400; font-size: .85rem; }
+  .row { display: flex; gap: 10px; margin-top: 12px; }
+  .where { display: grid; gap: 6px; margin: 10px 0 14px; padding: 0; list-style: none; counter-reset: n; font-size: .9rem; }
+  .where li { counter-increment: n; padding-left: 28px; position: relative; }
+  .where li::before { content: counter(n); position: absolute; left: 0; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--panel2); color: var(--gold); font-size: .75rem; font-weight: 700; display: grid; place-items: center; }
+  .village { text-wrap: balance; font-size: 1.35rem; font-weight: 700; color: var(--goldL); line-height: 1.35; overflow-wrap: anywhere; }
+  .village + .village { font-size: 1.05rem; margin-top: 4px; }
+  .village small { display: block; font-size: .82rem; font-weight: 400; color: var(--sub); }
+  .to { position: sticky; top: 0; z-index: 2; background: rgba(18, 16, 44, .94); border-bottom: 1px solid var(--line); margin: 0 -16px; padding: 10px 16px; font-size: .9rem; display: flex; gap: 8px; align-items: center; }
+  .to b { color: var(--goldL); overflow-wrap: anywhere; }
+  .to button { margin-left: auto; flex: none; }
+  .goods { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .good { background: linear-gradient(#2b2560, #1c1842); border: 1px solid var(--line); border-radius: 14px; padding: 14px 12px 12px; display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; }
+  .good.wide { grid-column: 1 / -1; border-color: #a98528; }
+  .good .art { height: 72px; display: flex; align-items: flex-end; justify-content: center; gap: 10px; }
+  .good .art img { height: 64px; width: auto; }
+  .good .art img.scene { height: 72px; border-radius: 8px; }
+  .good h3 { margin: 8px 0 0; font-size: 1rem; line-height: 1.35; }
+  .good .n { font-size: 1.18rem; font-weight: 700; color: var(--goldL); margin-top: 6px; white-space: nowrap; }
+  .good.wide .n { font-size: 1.35rem; }
+  .good .n img { width: 22px; height: 22px; display: inline-block; vertical-align: -3px; margin-right: 6px; }
+  .good .in { font-size: .76rem; color: var(--sub); margin: 2px 0 10px; line-height: 1.5; }
+  .good .in ul { margin: 0; padding: 0; list-style: none; }
+  .good .in .fix { margin-top: 4px; }
+  .good button { margin-top: auto; }
+  .tag { position: absolute; top: -8px; right: -6px; background: #d8453c; color: #fff; font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+  .done { text-align: center; }
+  .done img { width: 160px; height: auto; margin: 4px auto 8px; }
+  details { margin-top: 22px; color: var(--sub); font-size: .85rem; }
+  details summary { cursor: pointer; color: var(--text); }
+  details li { margin: 6px 0; }
+  footer { margin-top: 22px; font-size: .82rem; color: var(--sub); }
+  footer a { color: #b4a0f0; margin-right: 14px; display: inline-block; }
+  @media (max-width: 340px) { .goods { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="shop/icon.png" alt="">
+    <div><h1 id="title"></h1><p id="lead"></p></div>
+    <select id="lang" aria-label="Language">
+      <option value="ja">日本語</option><option value="en">English</option><option value="ko">한국어</option><option value="zh_TW">繁體中文</option>
+    </select>
+  </header>
+  <div class="ribbon"><span id="ribbon"></span><small id="ribbon2"></small></div>
+  <div id="view" aria-live="polite"></div>
+  <details><summary id="cond"></summary><ul id="condlist"></ul></details>
+  <footer id="foot"></footer>
+</main>
+<script>
+"use strict";
+const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
+const Q = new URLSearchParams(location.search);
+const API = (LOCAL && Q.get("api")) || "https://yjvucocjoaguedhteced.supabase.co/functions/v1/shop";
+const MAIL = "sashimikurage.support@gmail.com";
+const SUR = {"ブラウン":["Brown","브라운","布朗"],"ミラー":["Miller","밀러","米勒"],"キム":["Kim","김","金"],"ガルシア":["Garcia","가르시아","賈西亞"],"ウッド":["Wood","우드","伍德"],"テイラー":["Taylor","테일러","泰勒"],"ベイカー":["Baker","베이커","貝克"],"グリーン":["Green","그린","格林"],"ロッシ":["Rossi","로시","羅西"],"ノヴァク":["Novak","노바크","諾瓦克"],"ハリス":["Harris","해리스","哈里斯"],"リー":["Lee","리","李"],"モリス":["Morris","모리스","莫里斯"],"オルセン":["Olsen","올센","歐森"],"シュミット":["Schmidt","슈미트","施密特"],"デュボワ":["Dubois","뒤부아","杜波瓦"],"パク":["Park","박","朴"],"チェン":["Chen","첸","陳"],"ナカムラ":["Nakamura","나카무라","中村"],"ロペス":["Lopez","로페스","羅培茲"],"ヤンセン":["Jansen","얀센","楊森"],"ペトロフ":["Petrov","페트로프","彼得羅夫"],"ベルナール":["Bernard","베르나르","貝爾納"],"コヴァチ":["Kovac","코바치","柯瓦奇"],"オコナー":["O'Connor","오코너","歐康納"],"サントス":["Santos","산토스","桑托斯"],"ハーン":["Hahn","한","哈恩"],"リンド":["Lind","린드","林德"],"アルバ":["Alba","알바","阿爾巴"],"フォスター":["Foster","포스터","福斯特"]};
+// 文（ja が元）。{…} は数や名前
+const T = {
+  ja: {
+    title: "Web ショップ", lead: "Village：100年の系譜",
+    ribbon: "コイン 1 割おまけ", ribbon2: "買ったコインの 1 割をプラス（初回限定パックをのぞく）",
+    h_code: "1. アカウントの番号を入れる",
+    where: ["ゲームを開いて、右下の「その他」を押す", "いちばん下まで動かす", "「アカウントの番号：〇〇〇〇〇〇〇〇」の 8 字を入れる"],
+    ph: "例：1a2b3c4d", find: "村をさがす", wait: "さがしています…",
+    h_pick: "どちらの村ですか？", h_village: "2. この村に届けます", year: "{n} 年目", yes: "この村で買う", no: "ちがう村です",
+    care: "ちがう村に届いたコインは、もどせません。名前と年をよく確かめてください。",
+    h_age: "生まれた年と月", age_why: "18 歳未満の方のひと月の上限を確かめるためです。このお店では記録に残しません。", y: "年", m: "月", next: "つぎへ",
+    minor: "18 歳未満の方は、保護者の方の同意をもらってから買ってください。",
+    h_goods: "3. 品物をえらぶ", to: "届け先：", change: "変える",
+    coins: "{n} コイン", in_paid: "買ったコイン {n}", in_first: "初回ボーナス {n}", in_extra: "お店のおまけ {n}", tag_first: "はじめて 2.5 倍", tag_once: "1 回だけ",
+    starter: "初回限定パック", era: "第 {n} 時代のパック", ny: "新春福袋", depart: "旅立ちのパック",
+    epic: "エピック以上確定券 1 枚", legend: "レジェンダリー確定券 1 枚", house: "レジェンダリーの家の券 1 枚", origin: "珍しい生い立ちの券 1 枚",
+    era2: "広場の飾り「星降る泉」", era3: "7 日で子竜がかえる「竜の卵」", kado: "広場の飾り「門松」", lantern: "広場の飾り「旅立ちの大灯籠」", fixed: "中身は決まっています（くじではありません）",
+    going: "支払いの画面へ移ります…",
+    d_wait: "お支払いを確かめています…", d_ok: "コインを {n} 枚お届けしました", d_ok2: "ゲームを開きなおすと、コインが出ます。", d_pack: "パックの券と飾りも一緒に届きます。出ないときは、ゲームを完全に閉じてから、もう一度開いてください。",
+    d_late: "お支払いの確かめに時間がかかっています。コンビニ払いなどは、払い終わってから届きます。しばらくしても届かないときは、お問い合わせください。", d_cancel: "お支払いは取りやめました。コインは買われていません。",
+    open: "ゲームを開く", again: "つづけて買う",
+    e: { bad_code: "番号は 8 字です（数字と a〜f）。もう一度確かめてください。", no_account: "この番号の村が見つかりません。もう一度確かめてください。", moved: "この番号の村は、ほかの端末に引き継がれています。新しい端末のゲームに出ている番号を入れてください。",
+      no_village: "この番号には、まだ村がありません。ゲームではじめの家族を迎えて、少し遊んでから、もう一度お試しください。", not_open: "このお店は、1 月 15 日（日本時間）に開きます。", busy: "たくさん試されたので、少し休んでいます。1 時間ほどしてから、もう一度お試しください。",
+      no_age: "生まれた年と月を入れてください。", under13: "13 歳未満の方は買えません。", limit: "今月の上限をこえるので買えません。今月はあと {n} 円まで買えます（15 歳以下は月 5,000 円、16〜17 歳は月 10,000 円まで）。",
+      changed: "村の名前が変わりました。もう一度、番号からやりなおしてください。", no_goods: "この品物は、いまは買えません。", no_key: "販売は準備中です。", other: "うまくつながりませんでした。少しおいてから、もう一度お試しください。" },
+    cond: "販売の条件",
+    conds: ["値段は、消費税込みの日本円です。お支払いは Stripe の画面で行い、カード番号はこちらには届きません。", "コインは、お支払いが済むとすぐに、届け先の村に入ります。買ったコインと、もらったコイン（おまけとボーナス）は分けて記録し、使うときはもらったコインから先に使います。",
+      "初回ボーナス（はじめて 2.5 倍）は、アプリと Web をあわせて、品物ごとに 1 回だけです。", "デジタルの商品のため、購入後の返金・キャンセルはできません（重大な不具合のときはご連絡ください）。", "17 歳以下の方は、アプリでの購入とあわせて、ひと月の上限があります。13 歳未満の方は買えません。", "月額は、このお店では扱っていません。"],
+    legal: "特定商取引法に基づく表記", terms: "利用規約", privacy: "プライバシーポリシー", contact: "お問い合わせ",
+    place: ["{x}村", "{x}村", "{x}町", "{x}市"], big: { "": "大都市{x}", magic: "魔導都市{x}", modern: "近代都市{x}", beast: "魔獣都市{x}", poison: "禁薬都市{x}", ruin: "荒廃都市{x}", magitech: "魔導機械都市{x}", gearbeast: "機獣都市{x}", alchemy: "錬金都市{x}", phantom: "幻獣都市{x}", moonlit: "月影都市{x}", serpent: "大蛇都市{x}" },
+  },
+  en: {
+    title: "Web Shop", lead: "Village: 100 Years of Lineage",
+    ribbon: "10% bonus coins", ribbon2: "10% extra on the coins you buy (except the Starter Pack)",
+    h_code: "1. Enter your account number",
+    where: ["Open the game and tap \"More\" at the bottom right", "Scroll to the very bottom", "Enter the 8 characters after \"Account number:\""],
+    ph: "e.g. 1a2b3c4d", find: "Find my village", wait: "Searching…",
+    h_pick: "Which village is yours?", h_village: "2. Coins go to this village", year: "Year {n}", yes: "Buy for this village", no: "Not my village",
+    care: "Coins sent to the wrong village can't be moved. Please check the name and year.",
+    h_age: "Birth year and month", age_why: "We use this only to check the monthly limit for players under 18. This shop doesn't keep it.", y: "Year", m: "Month", next: "Next",
+    minor: "If you're under 18, get your parent or guardian's permission before buying.",
+    h_goods: "3. Choose an item", to: "Delivering to:", change: "Change",
+    coins: "{n} coins", in_paid: "Purchased {n}", in_first: "First-time bonus {n}", in_extra: "Shop bonus {n}", tag_first: "First time 2.5x", tag_once: "One time only",
+    starter: "Starter Pack", era: "Era {n} Pack", ny: "New Year Lucky Bag", depart: "Journey Pack",
+    epic: "1 Epic+ ticket", legend: "1 Legendary ticket", house: "1 Legendary Family ticket", origin: "1 Rare Heritage ticket",
+    era2: "Plaza decoration: Starfall Fountain", era3: "Dragon Egg (hatches in 7 days)", kado: "Plaza decoration: Kadomatsu", lantern: "Plaza decoration: Great Journey Lantern", fixed: "The contents are fixed (no random draw)",
+    going: "Taking you to the payment page…",
+    d_wait: "Checking your payment…", d_ok: "{n} coins delivered", d_ok2: "Close and reopen the game to see them.", d_pack: "A pack's tickets and decorations arrive with them. If you don't see them, fully close the game and open it again.",
+    d_late: "Your payment is taking a while to confirm. Some payment methods deliver coins only after you've finished paying. If they still don't arrive, please contact us.", d_cancel: "Payment cancelled. Nothing was purchased.",
+    open: "Open the game", again: "Buy more",
+    e: { bad_code: "The number has 8 characters (digits and a–f). Please check it again.", no_account: "No village has this number. Please check it again.", moved: "This village was transferred to another device. Enter the number shown in the game on your new device.",
+      no_village: "This number doesn't have a village yet. Welcome your first family in the game, play a little, then try again.", not_open: "This shop opens on January 15 (Japan time).", busy: "Too many tries. Please wait about an hour and try again.",
+      no_age: "Please enter your birth year and month.", under13: "Players under 13 can't make purchases.", limit: "This is over your monthly limit. You can spend up to ¥{n} more this month (¥5,000 a month up to age 15, ¥10,000 for ages 16–17).",
+      changed: "The village name has changed. Please start again from the number.", no_goods: "This item isn't available right now.", no_key: "The shop isn't ready yet.", other: "Something went wrong with the connection. Please try again in a moment." },
+    cond: "Terms of sale",
+    conds: ["Prices are in Japanese yen, tax included. You pay on Stripe's page; we never receive your card number.", "Coins arrive in the village as soon as the payment is complete. Purchased coins and free coins (bonuses) are recorded separately, and free coins are used first.",
+      "The first-time bonus (2.5x) applies once per item, across the app and the web.", "These are digital goods, so purchases can't be refunded or cancelled (please contact us if something is seriously wrong).", "Players aged 17 and under have a monthly limit that also counts purchases in the app. Players under 13 can't buy.", "The monthly membership isn't sold here."],
+    legal: "Legal disclosure (Japan)", terms: "Terms of Service", privacy: "Privacy Policy", contact: "Contact us",
+    place: ["{x} Village", "{x} Village", "{x} Town", "{x} City"], big: { "": "Great City of {x}", magic: "Arcane City of {x}", modern: "Modern City of {x}", beast: "Beast City of {x}", poison: "Forbidden Elixir City of {x}", ruin: "Ruined City of {x}", magitech: "Arcane Machine City of {x}", gearbeast: "Clockwork Beast City of {x}", alchemy: "Alchemy City of {x}", phantom: "Mythic Beast City of {x}", moonlit: "Moonlit City of {x}", serpent: "Serpent City of {x}" },
+  },
+  ko: {
+    title: "웹 상점", lead: "Village: 100년의 계보",
+    ribbon: "코인 10% 추가 지급", ribbon2: "구매한 코인의 10%를 더 드립니다(첫 구매 한정 팩 제외)",
+    h_code: "1. 계정 번호 입력",
+    where: ["게임을 열고 오른쪽 아래의 '기타'를 누르기", "맨 아래까지 내리기", "'계정 번호:' 뒤의 8글자를 입력하기"],
+    ph: "예: 1a2b3c4d", find: "마을 찾기", wait: "찾는 중…",
+    h_pick: "어느 마을인가요?", h_village: "2. 이 마을로 보냅니다", year: "{n}년째", yes: "이 마을로 구매", no: "다른 마을입니다",
+    care: "다른 마을에 도착한 코인은 되돌릴 수 없습니다. 이름과 연도를 잘 확인해 주세요.",
+    h_age: "태어난 연도와 월", age_why: "18세 미만의 월 한도를 확인하기 위한 것입니다. 이 상점에서는 기록에 남기지 않습니다.", y: "년", m: "월", next: "다음",
+    minor: "18세 미만은 보호자의 동의를 받은 뒤 구매해 주세요.",
+    h_goods: "3. 상품 선택", to: "받을 마을:", change: "변경",
+    coins: "코인 {n}개", in_paid: "구매한 코인 {n}", in_first: "첫 구매 보너스 {n}", in_extra: "상점 추가 {n}", tag_first: "첫 구매 2.5배", tag_once: "1회 한정",
+    starter: "첫 구매 한정 팩", era: "제{n}시대 팩", ny: "새해 복주머니", depart: "여행길 팩",
+    epic: "에픽 이상 확정권 1장", legend: "레전더리 확정권 1장", house: "레전더리 가문 티켓 1장", origin: "희귀한 혈통 티켓 1장",
+    era2: "광장 장식 '별이 쏟아지는 샘'", era3: "7일 뒤 새끼 용이 태어나는 '용의 알'", kado: "광장 장식 '가도마쓰'", lantern: "광장 장식 '여행길의 큰 등롱'", fixed: "내용물은 정해져 있습니다(뽑기가 아닙니다)",
+    going: "결제 화면으로 이동합니다…",
+    d_wait: "결제를 확인하는 중…", d_ok: "코인 {n}개를 보냈습니다", d_ok2: "게임을 닫았다가 다시 열면 코인이 보입니다.", d_pack: "팩의 티켓과 장식도 함께 도착합니다. 보이지 않으면 게임을 완전히 종료한 뒤 다시 열어 주세요.",
+    d_late: "결제 확인에 시간이 걸리고 있습니다. 결제 수단에 따라 납부를 마친 뒤에 도착합니다. 시간이 지나도 도착하지 않으면 문의해 주세요.", d_cancel: "결제를 취소했습니다. 구매되지 않았습니다.",
+    open: "게임 열기", again: "계속 구매하기",
+    e: { bad_code: "번호는 8글자입니다(숫자와 a~f). 다시 확인해 주세요.", no_account: "이 번호의 마을을 찾을 수 없습니다. 다시 확인해 주세요.", moved: "이 번호의 마을은 다른 기기로 인계되었습니다. 새 기기의 게임에 표시된 번호를 입력해 주세요.",
+      no_village: "이 번호에는 아직 마을이 없습니다. 게임에서 첫 가족을 맞이하고 조금 플레이한 뒤 다시 시도해 주세요.", not_open: "이 상점은 1월 15일(일본 시간)에 엽니다.", busy: "여러 번 시도하여 잠시 쉬고 있습니다. 1시간쯤 뒤에 다시 시도해 주세요.",
+      no_age: "태어난 연도와 월을 입력해 주세요.", under13: "13세 미만은 구매할 수 없습니다.", limit: "이번 달 한도를 넘어 구매할 수 없습니다. 이번 달은 앞으로 {n}엔까지 구매할 수 있습니다(15세 이하는 월 5,000엔, 16~17세는 월 10,000엔까지).",
+      changed: "마을 이름이 바뀌었습니다. 번호부터 다시 시작해 주세요.", no_goods: "이 상품은 지금 구매할 수 없습니다.", no_key: "판매 준비 중입니다.", other: "연결이 잘되지 않았습니다. 잠시 후 다시 시도해 주세요." },
+    cond: "판매 조건",
+    conds: ["가격은 소비세가 포함된 일본 엔입니다. 결제는 Stripe 화면에서 이루어지며 카드 번호는 저희에게 전달되지 않습니다.", "코인은 결제가 끝나면 바로 받을 마을에 들어갑니다. 구매한 코인과 무료 코인(추가·보너스)은 나누어 기록하며, 무료 코인부터 사용됩니다.",
+      "첫 구매 보너스(2.5배)는 앱과 웹을 합쳐 상품마다 1회뿐입니다.", "디지털 상품이므로 구매 후 환불·취소는 할 수 없습니다(심각한 문제가 있을 때는 연락해 주세요).", "17세 이하는 앱에서의 구매를 합쳐 월 한도가 있습니다. 13세 미만은 구매할 수 없습니다.", "월정액 멤버십은 이 상점에서 판매하지 않습니다."],
+    legal: "특정상거래법에 따른 표기", terms: "이용약관", privacy: "개인정보 처리방침", contact: "문의하기",
+    place: ["{x} 마을", "{x} 마을", "{x} 읍", "{x} 시"], big: { "": "대도시 {x}", magic: "마도 도시 {x}", modern: "근대 도시 {x}", beast: "마수 도시 {x}", poison: "금약 도시 {x}", ruin: "황폐 도시 {x}", magitech: "마도 기계 도시 {x}", gearbeast: "기계 짐승 도시 {x}", alchemy: "연금 도시 {x}", phantom: "환수 도시 {x}", moonlit: "달그림자 도시 {x}", serpent: "대사 도시 {x}" },
+  },
+  zh_TW: {
+    title: "網路商店", lead: "Village：100年的系譜",
+    ribbon: "金幣加贈 10%", ribbon2: "多送購買金幣的 10%（首購限定包除外）",
+    h_code: "1. 輸入帳號編號",
+    where: ["打開遊戲，點右下角的「其他」", "滑到最下面", "輸入「帳號編號：」後面的 8 個字元"],
+    ph: "例：1a2b3c4d", find: "尋找村莊", wait: "尋找中…",
+    h_pick: "是哪一個村莊？", h_village: "2. 送到這個村莊", year: "第 {n} 年", yes: "為這個村莊購買", no: "不是這個村莊",
+    care: "送錯村莊的金幣無法取回。請仔細確認名稱與年份。",
+    h_age: "出生年月", age_why: "用來確認未滿 18 歲玩家的每月上限。本商店不會留下紀錄。", y: "年", m: "月", next: "下一步",
+    minor: "未滿 18 歲的玩家，請先取得監護人同意再購買。",
+    h_goods: "3. 選擇商品", to: "收件村莊：", change: "更改",
+    coins: "{n} 金幣", in_paid: "購買的金幣 {n}", in_first: "首購獎勵 {n}", in_extra: "商店加贈 {n}", tag_first: "首購 2.5 倍", tag_once: "限購一次",
+    starter: "首購限定包", era: "第 {n} 時代禮包", ny: "新春福袋", depart: "啟程禮包",
+    epic: "史詩以上保證券 1 張", legend: "傳說保證券 1 張", house: "傳說之家券 1 張", origin: "稀有出身券 1 張",
+    era2: "廣場裝飾「星落之泉」", era3: "7 天後孵出幼龍的「龍蛋」", kado: "廣場裝飾「門松」", lantern: "廣場裝飾「啟程大燈籠」", fixed: "內容固定（不是抽獎）",
+    going: "正在前往付款頁面…",
+    d_wait: "正在確認付款…", d_ok: "已送達 {n} 金幣", d_ok2: "關閉遊戲後重新打開，就會看到金幣。", d_pack: "禮包的券與裝飾也會一起送達。若沒有出現，請完全關閉遊戲後再打開。",
+    d_late: "確認付款需要一些時間。部分付款方式會在付清後才送達。若過一陣子仍未收到，請與我們聯絡。", d_cancel: "已取消付款，沒有購買任何商品。",
+    open: "打開遊戲", again: "繼續購買",
+    e: { bad_code: "編號是 8 個字元（數字與 a～f）。請再確認一次。", no_account: "找不到這個編號的村莊。請再確認一次。", moved: "這個編號的村莊已移轉到其他裝置。請輸入新裝置的遊戲裡顯示的編號。",
+      no_village: "這個編號還沒有村莊。請先在遊戲中迎接第一個家庭，玩一會兒後再試一次。", not_open: "本商店將於 1 月 15 日（日本時間）開張。", busy: "嘗試次數過多，請約 1 小時後再試。",
+      no_age: "請輸入出生年月。", under13: "未滿 13 歲無法購買。", limit: "超過本月上限，無法購買。本月還可購買 {n} 日圓（15 歲以下每月 5,000 日圓，16～17 歲每月 10,000 日圓）。",
+      changed: "村莊名稱已變更。請從編號重新開始。", no_goods: "這個商品目前無法購買。", no_key: "販售準備中。", other: "連線不順。請稍後再試一次。" },
+    cond: "販售條件",
+    conds: ["價格為含消費稅的日圓。付款在 Stripe 的頁面進行，我們不會收到您的卡號。", "付款完成後，金幣會立即送達收件村莊。購買的金幣與獲得的金幣（加贈與獎勵）分開記錄，使用時先用獲得的金幣。",
+      "首購獎勵（2.5 倍）在 App 與網頁合計，每種商品限一次。", "由於是數位商品，購買後無法退款或取消（如有嚴重問題請與我們聯絡）。", "17 歲以下的玩家有每月上限，與 App 內的購買合併計算。未滿 13 歲無法購買。", "本商店不販售月費會員。"],
+    legal: "特定商業交易法標示", terms: "使用條款", privacy: "隱私權政策", contact: "聯絡我們",
+    place: ["{x}村", "{x}村", "{x}鎮", "{x}市"], big: { "": "大都市{x}", magic: "魔導都市{x}", modern: "近代都市{x}", beast: "魔獸都市{x}", poison: "禁藥都市{x}", ruin: "荒廢都市{x}", magitech: "魔導機械都市{x}", gearbeast: "機獸都市{x}", alchemy: "鍊金都市{x}", phantom: "幻獸都市{x}", moonlit: "月影都市{x}", serpent: "大蛇都市{x}" },
+  },
+};
+const store = { get(k) { try { return localStorage.getItem("village_shop_" + k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem("village_shop_" + k, v); } catch (_) { /* 残せなくても使える */ } } };
+function detect() {
+  const q = Q.get("lang") || store.get("lang");
+  if (T[q]) return q;
+  const n = (navigator.language || "ja").toLowerCase();
+  return n.startsWith("ja") ? "ja" : n.startsWith("ko") ? "ko" : n.startsWith("zh") ? "zh_TW" : "en";
+}
+let lang = detect(), t = T[lang];
+const S = { step: "code", code: (Q.get("code") || store.get("code") || "").slice(0, 12), err: "", busy: false, found: null, list: null, age: null, paid: Q.get("paid") || "", got: null };
+const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? "");
+const num = (n) => Number(n).toLocaleString("en-US");
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "on") for (const [ev, f] of Object.entries(v)) e.addEventListener(ev, f);
+    else if (k in e && k !== "list") e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) e.append(c);
+  return e;
+}
+const px = (id, cls) => el("img", { className: "px " + (cls || ""), src: "shop/" + id + ".png", alt: "" });
+// 村の名前（ゲームの scripts/ranking.gd の decorated と同じつけ方）
+function villageName(v) {
+  let base = String(v.name || "");
+  if (v.own) { if (base.length > 1 && "村町市".includes(base.slice(-1))) base = base.slice(0, -1); }
+  else { const s = SUR[base], i = { en: 0, ko: 1, zh_TW: 2 }[lang]; if (s && i !== undefined) base = s[i]; }
+  const st = Number(v.stage || 0);
+  return fill(st >= 4 ? (t.big[v.form] || t.big[""]) : t.place[Math.max(st, 0)], { x: base });
+}
+async function ask(body) {
+  try {
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, lang }) });
+    const d = await r.json().catch(() => ({}));
+    return r.ok ? d : { error: d.error || "other", left: d.left };
+  } catch (_) { return { error: "other" }; }
+}
+function setErr(r) { S.err = fill(t.e[r.error] || t.e.other, { n: num(r.left || 0) }); }
+async function find(n) {
+  if (S.busy) return;
+  S.busy = true; S.err = ""; draw();
+  const r = await ask({ action: "find", code: S.code, ...(n === undefined ? {} : { n }) });
+  S.busy = false;
+  if (r.error) { setErr(r); S.step = "code"; }
+  else if (r.list) { S.list = r.list; S.step = "pick"; }
+  else { S.found = r; S.step = "village"; store.set("code", S.code); }
+  draw();
+}
+async function buy(g) {
+  if (S.busy) return;
+  S.busy = true; S.err = ""; draw();
+  const u = new URL(location.href); u.search = ""; u.hash = "";
+  u.searchParams.set("lang", lang);
+  if (LOCAL && Q.get("api")) u.searchParams.set("api", Q.get("api"));
+  const r = await ask({ action: "buy", code: S.code, n: S.found.n, name: S.found.villages[0].name, pack: g.id, return_url: u.toString(), ...(S.age || {}) });
+  if (r.url) { location.href = r.url; return; }
+  S.busy = false;
+  setErr(r);
+  if (r.error === "no_age") S.step = "age";
+  if (r.error === "changed") S.step = "code";
+  draw();
+}
+function errLine() { return S.err ? el("p", { className: "err", role: "alert" }, S.err) : null; }
+function good(g) {
+  const free = g.first + g.extra, total = g.coins + free;
+  const inside = [fill(t.in_paid, { n: num(g.coins) })];
+  if (g.first > 0) inside.push(fill(t.in_first, { n: num(g.first) }));
+  if (g.extra > 0) inside.push(fill(t.in_extra, { n: num(g.extra) }));
+  const pack = ["starter", "ny_pack", "era_pack", "depart"].includes(g.id), era = Number((/^era(\d+)$/.exec(g.key) || [])[1] || 0);
+  const name = { starter: t.starter, ny_pack: t.ny, era_pack: fill(t.era, { n: era }), depart: t.depart }[g.id];
+  const more = { ny_pack: [t.legend, t.house, t.kado], era_pack: [t.epic, t["era" + era]], depart: [t.legend, t.origin, t.lantern] }[g.id] || [];
+  const art = { ny_pack: ["c300", "legend_ticket", "house_ticket", ["ny_kadomatsu"]], era_pack: ["c100", "ticket", era === 3 ? "era3_egg" : ["era2_fountain"]], depart: ["c100", "legend_ticket", "origin_ticket", ["depart_lantern"]] }[g.id] || [g.id];
+  const b = el("button", { type: "button", disabled: S.busy, on: { click: () => buy(g) } }, "¥" + num(g.yen));
+  b.setAttribute("aria-label", (name || fill(t.coins, { n: num(total) })) + " ¥" + num(g.yen));
+  return el("div", { className: "good" + (pack ? " wide" : "") },
+    g.first > 0 && !pack ? el("span", { className: "tag" }, t.tag_first) : pack ? el("span", { className: "tag" }, t.tag_once) : null,
+    el("div", { className: "art" }, art.map((a) => Array.isArray(a) ? px(a[0], "scene") : px(a))),
+    name ? el("h3", {}, name) : null,
+    el("div", { className: "n" }, px("coin"), fill(t.coins, { n: num(total) })),
+    el("div", { className: "in" }, el("ul", {}, inside.map((x, i) => el("li", {}, (i ? "＋ " : "") + x)), more.filter(Boolean).map((x) => el("li", {}, "＋ " + x)), more.length ? el("li", { className: "fix" }, t.fixed) : null)),
+    b);
+}
+const isPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function card(...kids) { return el("section", { className: "card" }, ...kids); }
+const views = {
+  code() {
+    const inp = el("input", { className: "code", value: S.code, placeholder: t.ph, maxLength: 12, autocomplete: "off", autocapitalize: "none", spellcheck: false, inputMode: "text", on: { input: (e) => { S.code = e.target.value.trim(); }, keydown: (e) => { if (e.key === "Enter") find(); } } });
+    inp.setAttribute("aria-label", t.h_code);
+    return card(el("h2", {}, t.h_code), el("ol", { className: "where" }, t.where.map((x) => el("li", {}, x))), inp, errLine(),
+      el("div", { className: "row" }, el("button", { type: "button", disabled: S.busy, on: { click: () => find() } }, S.busy ? t.wait : t.find)));
+  },
+  pick() {
+    return card(el("h2", {}, t.h_pick), S.list.map((r) => el("div", { className: "row" }, el("button", { type: "button", className: "plain", disabled: S.busy || r.moved || !r.villages.length, on: { click: () => find(r.n) } },
+      r.villages.length ? r.villages.map((v) => villageName(v) + "（" + fill(t.year, { n: v.year }) + "）").join(" / ") : "—"))),
+      el("button", { type: "button", className: "link", on: { click: () => { S.step = "code"; draw(); } } }, t.no));
+  },
+  village() {
+    return card(el("h2", {}, t.h_village), S.found.villages.map((v) => el("div", { className: "village" }, villageName(v), el("small", {}, fill(t.year, { n: num(v.year) })))),
+      el("p", { className: "warn" }, t.care),
+      el("div", { className: "row" }, el("button", { type: "button", className: "plain", on: { click: () => { S.step = "code"; draw(); } } }, t.no),
+        el("button", { type: "button", on: { click: () => { S.step = S.found.need_age && !S.age ? "age" : "goods"; draw(); } } }, t.yes)));
+  },
+  age() {
+    const now = new Date().getFullYear();
+    const y = el("select", {}, el("option", { value: "" }, t.y), Array.from({ length: 100 }, (_, i) => el("option", { value: String(now - i) }, String(now - i))));
+    const m = el("select", {}, el("option", { value: "" }, t.m), Array.from({ length: 12 }, (_, i) => el("option", { value: String(i + 1) }, String(i + 1))));
+    y.setAttribute("aria-label", t.y); m.setAttribute("aria-label", t.m);
+    return card(el("h2", {}, t.h_age), el("p", { className: "sub" }, t.age_why), el("div", { className: "row" }, y, m), el("p", { className: "warn" }, t.minor), errLine(),
+      el("div", { className: "row" }, el("button", { type: "button", on: { click: () => { if (!y.value || !m.value) { S.err = t.e.no_age; } else { S.age = { year: Number(y.value), month: Number(m.value) }; S.err = ""; S.step = "goods"; } draw(); } } }, t.next)));
+  },
+  goods() {
+    return el("div", {}, el("div", { className: "to" }, el("span", {}, t.to, " ", el("b", {}, villageName(S.found.villages[0]))), el("button", { type: "button", className: "link", on: { click: () => { S.step = "code"; S.err = ""; draw(); } } }, t.change)),
+      errLine(), S.busy ? el("p", { className: "sub" }, t.going) : null,
+      el("div", { className: "goods" }, S.found.goods.map(good)),
+      el("p", { className: "sub" }, t.minor));
+  },
+  done() {
+    if (S.paid === "cancel") return card(el("p", {}, t.d_cancel), el("button", { type: "button", on: { click: restart } }, t.again));
+    if (S.got === null) return card(el("p", {}, t.d_wait));
+    if (S.got === 0) return card(el("p", {}, t.d_late), el("p", {}, el("a", { href: "mailto:" + MAIL, style: "color:#b4a0f0" }, t.contact)));
+    return el("section", { className: "card done" }, px("c1000"), el("div", { className: "village" }, fill(t.d_ok, { n: num(S.got) })), el("p", {}, t.d_ok2), el("p", { className: "sub" }, t.d_pack),
+      el("div", { className: "row" }, el("button", { type: "button", className: "plain", on: { click: restart } }, t.again), isPhone ? el("button", { type: "button", on: { click: () => { location.href = "pesovillage://shop"; } } }, t.open) : null));
+  },
+};
+function restart() { S.paid = ""; S.got = null; S.step = "code"; S.err = ""; history.replaceState(null, "", location.pathname + "?lang=" + lang + (LOCAL && Q.get("api") ? "&api=" + encodeURIComponent(Q.get("api")) : "")); draw(); if (S.code) find(); }
+async function waitPaid() {
+  for (let i = 0; i < 30; i++) {
+    const r = await ask({ action: "done", session: S.paid });
+    if (r.done) { S.got = r.coins; draw(); return; }
+    await new Promise((f) => setTimeout(f, i < 10 ? 1500 : 3000));
+  }
+  S.got = 0; draw();
+}
+function draw() {
+  t = T[lang];
+  document.documentElement.lang = lang === "zh_TW" ? "zh-Hant" : lang;
+  document.title = "Village " + t.title;
+  for (const id of ["title", "lead", "ribbon", "ribbon2", "cond"]) document.getElementById(id).textContent = t[id];
+  document.getElementById("condlist").replaceChildren(...t.conds.map((x) => el("li", {}, x)));
+  document.getElementById("foot").replaceChildren(el("a", { href: "tokushoho.html" }, t.legal), el("a", { href: "terms.html" }, t.terms), el("a", { href: "privacy.html" }, t.privacy), el("a", { href: "mailto:" + MAIL }, t.contact));
+  document.getElementById("view").replaceChildren(views[S.paid ? "done" : S.step]());
+}
+const pick = document.getElementById("lang");
+pick.value = lang;
+pick.addEventListener("change", () => { lang = pick.value; store.set("lang", lang); S.err = ""; draw(); });
+draw();
+if (S.paid && S.paid !== "cancel") waitPaid();
+</script>
+</body>
+</html>
