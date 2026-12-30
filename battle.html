@@ -783,6 +783,9 @@ let me = null, pick = [], tap = '', no = 0, res = null, sort = 'strong', shown =
 const KEY = 'omoide2', keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ lang: LANGS[LG_I], mute, won, tries, king, code: me.code || '', n: me.n || 0, slot: me.vill.slot || 1, picks: { ...(saved.picks || {}), [me.key]: pick }, no: { ...(saved.no || {}), [me.key]: no } })); saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } };
 const byId = id => me.people.find(p => p.i === id), top3 = l => { const s = l.slice().sort((a, b) => mightOf(b) - mightOf(a)); return s.slice(0, 3).map(p => p.i); };
 function setVillage(vill, people, o = {}) { me = { vill, people, code: o.code || '', n: o.n || 0, all: o.all || [vill], key: o.code ? o.code + ':' + (o.n || 0) + ':' + vill.slot : 'sample' }; if (people.length < 3) me.people = people.concat(SAMPLE.filter(s => s.r < 3).slice(0, 3 - people.length)); const p = (saved.picks || {})[me.key]; pick = Array.isArray(p) && p.length === 3 && p.every(i => byId(i)) ? p.slice() : o.code ? top3(me.people) : ['ハナ', 'ダン', 'ノエル']; no = Math.min(TEAM_KING - 1, Math.max(0, (saved.no || {})[me.key] ?? 0)); tap = pick[0]; shown = 24; }
+// 遊ばれた数だけを、サーバーに 1 つふやしてもらう（番号も端末の種類も送らない。公開したページだけ・画面なしの確かめと Claude の画面は数えない）
+const LOCAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname), CNT = LOCAL || (location.hostname === 'tusesopeso.github.io' && !navigator.webdriver && !/Claude\//.test(navigator.userAgent));
+const cnt = (what, step = 0) => { if (!CNT) return; try { fetch(API, { method: 'POST', body: JSON.stringify({ count: what, step, lang: LANGS[LG_I] }), keepalive: true, credentials: 'omit' }).catch(() => {}); } catch (e) { } };
 const cleared = () => won[me.key] || 0, tried = k => ((tries[me.key] || {})[k] || 0) > 0;
 const edge = w => { const R = RIVALS[no]; return R.boss === 'fox' ? 0 : Math.sign(R.u.reduce((s, x) => { const k = advT(w.t, x.t); return s + (k > 1 ? 1 : k < 1 ? -1 : 0); }, 0)); };
 const stage = () => { V = [...pick.map(byId).filter(Boolean).map((w, i) => put(w, i, 0)), ...RIVALS[no].u.map((w, i) => put(w, i, 1))]; };
@@ -811,11 +814,11 @@ const to = m => { mode = m; $('ttl').hidden = $('sel').hidden = m !== 'sel'; $('
 const ban = async (t, ms) => { const b = $('ban'); b.textContent = t; b.hidden = false; await wait(ms); b.hidden = true; };
 const wake = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { } };
 async function battle(sd) {
-  if (busy || pick.length < 3) return; busy = true; quiet(); to('bat'); stage(); const A = pick.map(byId); res = simulate(A, RIVALS[no].u, sd ?? (Math.random() * 4294967296) >>> 0); res.no = no; res.U.forEach((u, i) => Object.assign(V[i], { max: u.max, hp: u.max })); speed = fast; hud(RIVALS[no].n[LG_I]); say('', tx('begin2'), ''); fit(); const bs = RIVALS[no].boss, bt = tries[me.key] ||= {}; if (bs && cleared() <= no) { bt[bs] = (bt[bs] || 0) + 1; keep(); }
+  if (busy || pick.length < 3) return; busy = true; cnt('start', no + 1); quiet(); to('bat'); stage(); const A = pick.map(byId); res = simulate(A, RIVALS[no].u, sd ?? (Math.random() * 4294967296) >>> 0); res.no = no; res.U.forEach((u, i) => Object.assign(V[i], { max: u.max, hp: u.max })); speed = fast; hud(RIVALS[no].n[LG_I]); say('', tx('begin2'), ''); fit(); const bs = RIVALS[no].boss, bt = tries[me.key] ||= {}; if (bs && cleared() <= no) { bt[bs] = (bt[bs] || 0) + 1; keep(); }
   if (bs) await bossIntro(V[3], res.mood); else V.forEach(v => { ani(620, p => { v.ox = (v.side ? 1 : -1) * 70 * (1 - eout(p)); }).then(() => v.ox = 0); }); await ban(tx('begin'), 1100);
   const EV = { anc: ancestor, act: show, boss: bossAct, phase: bossPhase, stun: bossStun, rest: bossRest };
   for (const e of res.ev) await EV[e.t](e);
-  speed = fast; const w = res.win === 0; w ? SND.win() : SND.lose(); say('', tx(w ? 'wine' : 'losee'), ''); if (w && no + 1 > cleared()) { won[me.key] = no + 1; res.first = true; } keep();
+  speed = fast; const w = res.win === 0; w ? SND.win() : SND.lose(); say('', tx(w ? 'wine' : 'losee'), ''); if (w && no + 1 > cleared()) { won[me.key] = no + 1; res.first = true; } keep(); cnt(w ? 'win' : 'lose', no + 1); if (res.first && no === TEAM_KING - 1) cnt('clear');
   V.filter(v => v.side === res.win && !v.ko).forEach(v => ani(1000, p => { v.oy = -8 * Math.abs(sin(p * PI * 3)); }).then(() => v.oy = 0)); if (w) for (let i = 0; i < 5; i++) burst(rr(20, 114), cam + 60, 16, ['#ffe07a', '#ff8a7a', '#6fb2ff', '#8af08a'], 60);
   await ban(tx(w ? 'win' : 'lose'), 1200); if (w && no === TEAM_KING - 1) { if (res.first || !king[me.key]) king[me.key] = { t: pick.slice(), n: Math.max(1, bt.fox || 1) }; keep(); await ending(pick.map(byId)); champ(); } else result(); busy = false;
 }
@@ -884,7 +887,7 @@ async function load(code, n = -1, slot = 0, silent = false) {
   if (!d || !d.ok || !d.people) { if (!silent) ask(tx({ no_account: 'e_no', moved: 'e_moved', no_village: 'e_empty', no_people: 'e_empty', busy: 'e_busy', bad_code: 'e_bad' }[d && d.error] || 'e_net')); return false; }
   const v = d.villages.find(x => x.slot === d.slot) || { slot: d.slot, name: d.people[0].s, own: false, stage: 1, form: '' };
   if (!silent && !slot && d.villages.length > 1) { ask('', d.villages.map(x => button(x, `data-s="${x.slot}"`)).join('')); $('ask').querySelectorAll('[data-s]').forEach(b => b.onclick = () => load(code, d.n, +b.dataset.s)); return false; }
-  setVillage(v, d.people, { code, n: d.n, all: d.villages }); $('ask').hidden = true; if (mode === 'sel') paint(); return true;
+  setVillage(v, d.people, { code, n: d.n, all: d.villages }); $('ask').hidden = true; if (mode === 'sel') paint(); if (!silent) cnt('own'); return true;
 }
 
 $('vil0').onclick = () => { wake(); ask(); };
@@ -900,6 +903,7 @@ addEventListener('resize', fit);
 (async () => {
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; } mute = !!saved.mute; [won, tries, king] = ['won', 'tries', 'king'].map(k => saved[k] && typeof saved[k] === 'object' ? saved[k] : {});
   const q = new URLSearchParams(location.search).get('lang'), nl = (navigator.language || 'ja').toLowerCase(), l = LANGS.includes(q) ? q : saved.lang || (nl.startsWith('ja') ? 'ja' : nl.startsWith('ko') ? 'ko' : nl.startsWith('zh') ? 'zh_TW' : 'en'); LG_I = Math.max(0, LANGS.indexOf(l));
+  cnt('open'); try { if (!localStorage.getItem('omoide_seen')) { localStorage.setItem('omoide_seen', '1'); cnt('first'); } } catch (e) { }
   await Promise.all(Object.keys(ART).map(k => new Promise(r => { const i = new Image(); i.onload = () => { SP[k] = i; r(); }; i.onerror = r; i.src = ART[k]; })));
   document.body.style.background = `linear-gradient(#17132ad6,#17132ad6),url(${ART.zz_bg}) center/804px #17132a`; document.body.style.imageRendering = 'pixelated';
   const back = { code: saved.code, n: saved.n, slot: saved.slot }; setVillage(SAMPLE_VILL, SAMPLE); home(); fit(); cam = camTo(); let t0 = 0; const loop = t => { const d = Math.min(50, t - t0); t0 = t; requestAnimationFrame(loop); if (!window.BT.hold) tick(d); };
